@@ -119,7 +119,7 @@ function criarJanela(anfitriao, opcoes = {}) {
       ocultar: async () => { s.visivel = false; },
       fechar: async () => { s.visivel = false; },
       descartar: async () => { j.superficies.delete(id); },
-      classes: async () => true,
+      classes: async c => { j.classes = JSON.parse(JSON.stringify(c)); return true; },
       suja: async valor => { s.suja = valor !== false; s.sujas = (s.sujas ?? 0) + 1; return true; },
       formulario: { erros: async () => true },
     };

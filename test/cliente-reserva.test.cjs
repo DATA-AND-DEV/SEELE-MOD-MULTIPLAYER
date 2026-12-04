@@ -25,19 +25,19 @@ test('a aba MÁQUINA escolhe a reserva, mostra o aceite dela e quem é a dona ag
   await j.apertar('salvar');
   const pedidos = a.pedidosDeMaquina.map(p => [p.papel, p.quem]);
   assert.deepEqual(pedidos, [['principal', '2'], ['reserva', '3']]);
-  assert.match(j.texto('chip-aceite-reserva'), /ESPERANDO O ACEITE/);
+  assert.match(j.texto('chip-aceite-reserva'), /^Esperando .* aceitar$/);
   const id = a.pedidosDeMaquina[0].servidor;
   a.aceitar(id, 'principal');
   a.aceitar(id, 'reserva');
   await j.avisoDoServidor({ revisao: 99 });
-  assert.match(j.texto('chip-aceite-reserva'), /ACEITO/);
-  assert.match(j.texto('reserva'), /A DONA AGORA/);
+  assert.equal(j.texto('chip-aceite-reserva'), 'Aceito');
+  assert.match(j.texto('dona'), /Quem roda o jogo agora/);
   assert.match(j.texto('reserva'), /Nenhuma cópia ainda/);
-  // O desenho 0.19: os estados em chips, com as cores do canvas.
+  // A interface 2.0: os estados nos selos do produto, com as cores de estado.
   assert.equal(j.no('chip-aceite-reserva').classe, 'chipV', 'o aceite da reserva não é o chip verde');
-  assert.equal(j.no('chip-dona').dentro, 'PRINCIPAL');
+  assert.equal(j.no('chip-dona').dentro, 'Principal');
   assert.equal(j.no('chip-dona').classe, 'chipV');
-  assert.equal(j.no('chip-copia').dentro, 'SEM CÓPIA');
+  assert.equal(j.no('chip-copia').dentro, 'Sem cópia');
   assert.equal(j.no('passar').variante, 'secundaria', 'PASSAR não é um controle do produto');
   assert.equal(j.no('passar').classe, undefined, 'PASSAR leva uma classe do MOD por cima do controle do produto');
   assert.ok(j.no('passar'), 'sem o botão de passar à reserva');
@@ -59,8 +59,7 @@ test('o cartão diz a todos quanto tempo de jogo se perdeu quando a reserva assu
   a.sumir(id, 'principal', 2, 60);
   const j = await aberta(a);
   assert.match(j.texto('cartao:' + id), /A reserva assumiu às .*: perderam-se 4 min de jogo, desde a última cópia/);
-  // O desenho 0.19: a frase vai no aviso laranja do canvas, com o rótulo
-  // miúdo, e o cartão diz que roda na reserva, na máquina dela.
+  // A frase vai no aviso laranja fraco, com o rótulo, e o cartão diz que roda na reserva, na máquina dela.
   const aviso = j.no('aviso-da-queda:' + id);
   assert.ok(aviso, 'o tempo perdido não está no aviso');
   assert.equal(aviso.classe, 'alerta');

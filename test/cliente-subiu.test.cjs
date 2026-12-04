@@ -28,11 +28,11 @@ test('depois do reinício o cartão diz que espera a máquina, e a aba diz quem 
   const { a, id } = ligado();
   a.reiniciar({ fora: ['2'] });
   const j = await aberta(a);
-  assert.match(j.texto('cartao:' + id), /ESPERANDO A MÁQUINA/);
-  assert.doesNotMatch(j.texto('cartao:' + id), /LIGADO/, 'o cartão seguiu dizendo ligado');
+  assert.match(j.texto('cartao:' + id), /Esperando a máquina/);
+  assert.doesNotMatch(j.texto('cartao:' + id), /Ligado/, 'o cartão seguiu dizendo ligado');
   await j.apertar('configurar:' + id);
   await j.mudar('aba', 'aba', 'aba-maquina');
-  assert.match(j.texto('chip-aceite'), /FORA DO SEELE/);
+  assert.equal(j.texto('chip-aceite'), 'Fora do SEELE');
   assert.match(j.texto('situacao'), /subiu de novo/);
   assert.match(j.texto('situacao'), /Fora do SEELE agora/);
   // DESLIGAR diz o que acontece, e não é calado.
@@ -56,8 +56,8 @@ test('depois da passagem, o topo da aba MÁQUINA diz que roda na reserva', async
   await j.apertar('configurar:' + id);
   await j.mudar('aba', 'aba', 'aba-maquina');
   const topo = j.texto('roda-em');
-  assert.match(topo, /Máquina de Bia/, topo);
-  assert.match(topo, /NA RESERVA/);
+  assert.match(topo, /Roda na máquina de Bia/, topo);
+  assert.match(topo, /Na reserva/);
   assert.match(topo, /A principal, a máquina de Fulano/);
 });
 
@@ -88,7 +88,7 @@ test('trocar para uma versão mais velha pergunta, e COMEÇAR UM MUNDO NOVO troc
   await j.apertar('salvar');
   assert.match(j.texto('aviso'), /rodou por último na versão 1\.21\.4/);
   assert.ok(j.no('mundo:novo'), 'sem COMEÇAR UM MUNDO NOVO');
-  assert.equal(j.no('mundo:manter').dentro, 'MANTER A 1.21.4');
+  assert.equal(j.no('mundo:manter').dentro, 'Manter a 1.21.4');
   await j.apertar('mundo:novo');
   const s = a.pedir(1, { op: 'estado' }).servidores.find(x => x.id === id);
   assert.equal(s.versao, '1.20.1');

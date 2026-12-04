@@ -53,7 +53,7 @@ test('o link do Modrinth vira o pack, e a página diz de onde ele veio', async (
   await j.mudar('campo', 'pack:link-texto', 'https://modrinth.com/modpack/prova-do-seele');
   await j.apertar('pack:link');
   assert.equal(j.acoes.at(-1).valor.op, 'pack-link');
-  assert.match(j.texto('pack'), /pelo link do Modrinth/);
+  assert.match(j.texto('pack'), /Pelo link do Modrinth/);
 });
 
 test('quem joga baixa o pack pelo cartão, de dentro do clique, e o cartão diz quanto veio', async () => {

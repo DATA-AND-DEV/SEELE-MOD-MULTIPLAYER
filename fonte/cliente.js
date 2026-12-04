@@ -18,26 +18,29 @@
 // na página com o nome e os dados (`estado.aviso`), ou no cartão a que ela
 // pertence. Uma página que não monta é dita num aviso do produto e no log.
 
-// As cores do desenho 0.19. As seis que o tema tem nome vão pelo tema
-// (`{ tema }`), e acompanham o tema em vigor; as que ele não tem — os chips, o
-// vidro, o vermelho da recusa — são os valores do canvas, em hexadecimal.
+// As cores da interface 2.0 (Frequência, `design/seele-tokens.css` do SEELE).
+// As seis que o tema tem nome vão pelo tema (`{ tema }`) e acompanham o tema em
+// vigor; as cores de estado — o fósforo de pé, o laranja no meio do caminho, o
+// azul oficial, o vermelho caído — não são chaves do tema (`tema.cores-de-estado`
+// da API 8), e vão nos valores dos tokens da 2.0, com os preenchimentos «-fraco».
 const COR = Object.freeze({
   fundo: { tema: 'fundo' }, texto: { tema: 'texto' }, acento: { tema: 'acento' }, apagado: { tema: 'apagado' },
   linha: { tema: 'borda' }, painel: { tema: 'painel' },
-  vidro: '#ffffff08', vidroBorda: '#ffffff12', controle: '#ffffff1f',
-  // chips: verde = ativo, laranja = pendente, azul = oficial (Config-mods)
-  verde: '#6BFFB6', verdeFundo: '#06220FB3', verdeBorda: '#6BFFB673',
-  laranja: '#FFB48A', laranjaFundo: '#331704B3', laranjaBorda: '#F4773280', icone: '#F477321F',
-  azul: '#9CCBF5', azulFundo: '#04182BCC', azulBorda: '#2F8FE08C',
-  erro: '#FF6262', erroFundo: '#2F1413CC', erroBorda: '#FF626280',
+  // o cartão sobre o painel do diálogo: um degrau acima, como os das Configurações
+  superficie: '#FFFFFF06', controle: '#44454F',
+  verde: '#7DD9A8', verdeFundo: '#1E3329', verdeBorda: '#7DD9A859',
+  laranja: '#F47732', laranjaFundo: '#3A2A25', laranjaBorda: '#F4773266',
+  azul: '#5AA7EE', azulFundo: '#213040', azulBorda: '#5AA7EE59',
+  erro: '#FF6B6B', erroFundo: '#3B2427', erroBorda: '#FF6B6B66',
 });
 const linhaDe = cor => ({ largura: 1, estilo: 'solida', cor });
 
+// As abas em caixa de frase, como a navegação das Configurações da 2.0.
 const ABAS = Object.freeze([
-  { chave: 'aba-geral', rotulo: 'GERAL' },
-  { chave: 'aba-mods', rotulo: 'MODS' },
-  { chave: 'aba-jogadores', rotulo: 'JOGADORES' },
-  { chave: 'aba-maquina', rotulo: 'MÁQUINA' },
+  { chave: 'aba-geral', rotulo: 'Geral' },
+  { chave: 'aba-mods', rotulo: 'Mods' },
+  { chave: 'aba-jogadores', rotulo: 'Jogadores' },
+  { chave: 'aba-maquina', rotulo: 'Máquina' },
 ]);
 
 const NOME_DAS_PERMISSOES = Object.freeze({
@@ -173,10 +176,10 @@ const FRASES = Object.freeze({
 });
 
 const ROTULO_DO_ESTADO = Object.freeze({
-  desligado: 'DESLIGADO', baixando: 'BAIXANDO', instalando: 'INSTALANDO O LOADER', pronto: 'PRONTO PARA LIGAR', ligando: 'LIGANDO',
-  ligado: 'LIGADO', parando: 'DESLIGANDO', salvando: 'SALVANDO', caiu: 'CAIU',
+  desligado: 'Desligado', baixando: 'Baixando', instalando: 'Instalando o loader', pronto: 'Pronto para ligar', ligando: 'Ligando',
+  ligado: 'Ligado', parando: 'Desligando', salvando: 'Salvando', caiu: 'Caiu',
   // O servidor SEELE subiu de novo e chamou a máquina de volta.
-  'esperando-maquina': 'ESPERANDO A MÁQUINA',
+  'esperando-maquina': 'Esperando a máquina',
 });
 
 const fraseDe = erro => FRASES[erro] ?? '';
@@ -223,47 +226,58 @@ function fraseDaQuedaDoJogo(d) {
  * As classes da página: o estilo que se repete vai uma vez, na superfície, e
  * cada nó só diz o nome. Com o estilo escrito em cada nó, oito cartões
  * passavam dos 12 KiB de uma montagem.
+ *
+ * **A régua é a da 2.0** (o diálogo «Adicionar um servidor» e as
+ * Configurações): o rótulo de grupo em 13, sem caixa alta; o título de seção
+ * em 16 forte; o texto de apoio em 14 apagado; cartões de canto 10 um degrau
+ * acima do painel; os selos são o `distintivo` do produto (canto 6, 12 px),
+ * só com a cor do estado por cima.
  */
 const CLASSES = Object.freeze({
-  lb: { base: { familia: 'mono', corpo: 11, cor: COR.apagado, espacamento: 1, transformar: 'maiuscula' } },
+  lb: { base: { familia: 'sans', corpo: 13, peso: 'medio', cor: COR.apagado } },
+  sec: { base: { familia: 'sans', corpo: 16, peso: 'forte', cor: COR.texto } },
   ap: { base: { familia: 'sans', cor: COR.apagado, corpo: 14, entrelinha: 1.5 } },
-  mono: { base: { familia: 'mono', corpo: 12, cor: COR.apagado } },
-  // Os chips do canvas: pílula de mono 11, a cor diz o estado.
-  chip: { base: { familia: 'mono', corpo: 11, espacamento: 1, raio: 999, preenchimento: 4, cor: COR.apagado, borda: linhaDe(COR.controle) } },
-  chipV: { base: { familia: 'mono', corpo: 11, espacamento: 1, raio: 999, preenchimento: 4, cor: COR.verde, fundo: COR.verdeFundo, borda: linhaDe(COR.verdeBorda) } },
-  chipL: { base: { familia: 'mono', corpo: 11, espacamento: 1, raio: 999, preenchimento: 4, cor: COR.laranja, fundo: COR.laranjaFundo, borda: linhaDe(COR.laranjaBorda) } },
-  chipA: { base: { familia: 'mono', corpo: 11, espacamento: 1, raio: 999, preenchimento: 4, cor: COR.azul, fundo: COR.azulFundo, borda: linhaDe(COR.azulBorda) } },
-  chipE: { base: { familia: 'mono', corpo: 11, espacamento: 1, raio: 999, preenchimento: 4, cor: COR.erro, fundo: COR.erroFundo, borda: linhaDe(COR.erroBorda) } },
-  // O cartão de vidro (18) e o painel (24); o cartão ligado leva a borda verde.
-  cartao: { base: { fundo: COR.vidro, borda: linhaDe(COR.vidroBorda), raio: 18, preenchimento: 18 } },
-  aceso: { base: { fundo: COR.vidro, borda: linhaDe(COR.verdeBorda), raio: 18, preenchimento: 18 } },
-  // A recusa: a faixa vermelha do canvas (Porta).
-  quadro: { base: { fundo: COR.erroFundo, raio: 18, preenchimento: 14, borda: linhaDe(COR.erroBorda) } },
-  // O aviso: a caixa laranja do canvas (Mods-aceite, «isto mudou desde o seu
-  // aceite»), com o rótulo miúdo no laranja.
-  alerta: { base: { fundo: COR.laranjaFundo, raio: 18, preenchimento: 14, borda: linhaDe(COR.laranjaBorda) } },
-  lbL: { base: { familia: 'mono', corpo: 11, cor: COR.laranja, espacamento: 1, transformar: 'maiuscula' } },
+  mono: { base: { familia: 'mono', corpo: 13, cor: COR.apagado } },
+  // Os selos: o desenho do produto, e a cor diz o estado.
+  chip: { base: { cor: COR.apagado } },
+  chipV: { base: { cor: COR.verde, fundo: COR.verdeFundo, borda: linhaDe(COR.verdeBorda) } },
+  chipL: { base: { cor: COR.laranja, fundo: COR.laranjaFundo, borda: linhaDe(COR.laranjaBorda) } },
+  chipA: { base: { cor: COR.azul, fundo: COR.azulFundo, borda: linhaDe(COR.azulBorda) } },
+  chipE: { base: { cor: COR.erro, fundo: COR.erroFundo, borda: linhaDe(COR.erroBorda) } },
+  // O cartão (10) um degrau acima do painel; o servidor ligado leva a borda do fósforo.
+  cartao: { base: { fundo: COR.superficie, borda: linhaDe(COR.linha), raio: 10, preenchimento: 16 } },
+  aceso: { base: { fundo: COR.superficie, borda: linhaDe(COR.verdeBorda), raio: 10, preenchimento: 16 } },
+  // A recusa: o vermelho fraco do produto.
+  quadro: { base: { fundo: COR.erroFundo, raio: 10, preenchimento: 14, borda: linhaDe(COR.erroBorda) } },
+  // O aviso que conta um custo (o tempo de jogo perdido): o laranja fraco.
+  alerta: { base: { fundo: COR.laranjaFundo, raio: 10, preenchimento: 14, borda: linhaDe(COR.laranjaBorda) } },
+  lbL: { base: { familia: 'sans', corpo: 13, peso: 'medio', cor: COR.laranja } },
   erro: { base: { familia: 'mono', corpo: 13, cor: COR.erro } },
-  // A marca do jogo, no ladrilho laranja dos cartões de MOD.
-  ic: { base: { familia: 'mono', corpo: 14, peso: 'forte', cor: COR.acento, fundo: COR.icone, raio: 12, preenchimento: 10 } },
-  grande: { base: { familia: 'sans', corpo: 18, peso: 'forte' } },
-  titulo: { base: { familia: 'sans', corpo: 30, peso: 'forte', espacamento: -1, cor: COR.texto, entrelinha: 1.1 } },
+  // A marca do jogo: o ladrilho de 44 dos ícones de servidor, no laranja fraco.
+  ic: { base: { familia: 'sans', corpo: 14, peso: 'forte', cor: COR.acento, fundo: COR.laranjaFundo, raio: 10, preenchimento: 12, alinhamento: 'centro', larguraMinima: 44 } },
+  grande: { base: { familia: 'sans', corpo: 16, peso: 'forte', cor: COR.texto } },
+  // O endereço do jogo, depois de ENTRAR: o dado que a pessoa copia.
+  endereco: { base: { familia: 'mono', corpo: 18, peso: 'forte', cor: COR.acento } },
 });
 
-const lb = (texto, chave) => ({ forma: 'texto', ...(chave ? { chave } : {}), dentro: String(texto).toUpperCase(), classe: 'lb' });
+const lb = (texto, chave) => ({ forma: 'texto', ...(chave ? { chave } : {}), dentro: String(texto), classe: 'lb' });
 const tx = (texto, estilo, extra) => ({ forma: 'texto', dentro: String(texto), ...(estilo ? { estilo } : {}), ...extra });
 const cl = (texto, classe, extra) => ({ forma: 'texto', dentro: String(texto), classe, ...extra });
 const apagado = (texto, extra) => cl(texto, 'ap', extra);
 const mono = (texto, extra) => cl(texto, 'mono', extra);
 const pilha = (dentro, intervalo = 8, extra) => ({ forma: 'pilha', dentro: dentro.filter(Boolean), estilo: { intervalo }, ...extra });
 const linhaH = (dentro, extra) => ({ forma: 'linha', dentro: dentro.filter(Boolean), estilo: { intervalo: 10, alinhar: 'centro', quebra: 'sim' }, ...extra });
+/** Uma coluna que cresce dentro de uma linha (o texto ao lado do ícone, o campo ao lado do botão). */
+const cresce = (dentro, intervalo = 4, extra) => ({ forma: 'pilha', dentro: dentro.filter(Boolean), estilo: { intervalo, crescer: 1, encolher: 1, base: 200 }, ...extra });
 const bloco = (rotulo, dentro, extra) => pilha([lb(rotulo), ...dentro], 8, extra);
+/** Uma seção: o título de 16 e o conteúdo, a 12 dele. */
+const secao = (titulo, dentro, extra) => pilha([cl(titulo, 'sec'), ...dentro], 12, extra);
 const separador = () => ({ forma: 'separador', estilo: { cor: COR.linha } });
-const chip = (texto, chave, classe = 'chip') => ({ forma: 'distintivo', ...(chave ? { chave } : {}), dentro: String(texto).toUpperCase(), classe });
+const chip = (texto, chave, classe = 'chip') => ({ forma: 'distintivo', ...(chave ? { chave } : {}), dentro: String(texto), classe });
 const botao = (chave, dentro, extra = {}) => ({ forma: 'botao', chave, dentro, ...extra });
 
 /**
- * O quadro de recusa: **a frase**, e o nome cru e os dados atrás de DETALHES
+ * O quadro de recusa: **a frase**, e o nome cru e os dados atrás de Detalhes
  * (e2e da API 8, 31/10: «O QUE DEU ERRADO» mostrava `pelo-dono` e
  * `{"pessoa":"2"}`, e a queda do jogo, a pilha inteira).
  */
@@ -276,8 +290,8 @@ function quadroDeFalha(f, chave) {
   return {
     forma: 'caixa', ...(chave ? { chave } : {}), classe: 'quadro',
     dentro: [pilha([
-      tx(frase, { corpo: 14 }),
-      estado.enxuta ? null : linhaH([botao('detalhes:' + qual, aberto ? 'ESCONDER OS DETALHES' : 'DETALHES', { variante: 'discreta' })]),
+      tx(frase, { corpo: 14, cor: COR.texto }),
+      estado.enxuta ? null : linhaH([botao('detalhes:' + qual, aberto ? 'Esconder os detalhes' : 'Detalhes', { variante: 'discreta' })]),
       aberto && !estado.enxuta ? cl(`${f.erro}${f.onde ? ` · ${f.onde}${f.etapa ? '/' + f.etapa : ''}` : ''}`, 'erro') : null,
       aberto && !estado.enxuta && dados ? mono(dados) : null,
       aberto && !estado.enxuta && Array.isArray(linhas) && linhas.length
@@ -807,10 +821,10 @@ SeeleUI.aoEvento(evento => {
 // ---------------------------------------------------------------- o desenho
 
 /**
- * O nome em palavras, como o desenho: uma linha por palavra, com o texto dela
- * e a amostra da cor dela (o botão que a escolhe); embaixo, as 16 cores do
- * Minecraft para a palavra escolhida. Uma lista de 16 opções por palavra
- * passava dos 12 KiB da página com seis palavras; uma só lista basta.
+ * O nome em palavras: uma linha por palavra, com o texto dela e a amostra da
+ * cor dela (o botão que a escolhe); embaixo, as 16 cores do Minecraft para a
+ * palavra escolhida. Uma lista de 16 opções por palavra passava dos 12 KiB da
+ * página com seis palavras; uma só lista basta.
  */
 function controleSegmentos(campo, s) {
   const lista = estado.rascunho?.config[campo.chave] ?? campo.padrao;
@@ -826,20 +840,20 @@ function controleSegmentos(campo, s) {
         variante: 'discreta',
         estilo: { cor: cor?.amostra ?? COR.apagado, borda: linhaDe(escolhida ? COR.acento : COR.controle), raio: 999, preenchimento: 12 },
       }),
-    ], { chave: 'palavra:' + campo.chave + ':' + i });
+    ], { chave: 'palavra:' + campo.chave + ':' + i, estilo: { intervalo: 10, alinhar: 'centro', quebra: 'sim' } });
   });
   const dela = lista[atual];
   return pilha([
-    cl(campo.rotulo, 'lb'),
+    cl(campo.rotulo, 'sec'),
+    campo.ajuda ? apagado(campo.ajuda) : null,
     ...linhas,
     { forma: 'escolha', chave: 'cfg:' + campo.chave + ':cor', rotulo: 'Cor da palavra ' + (atual + 1), valor: String(dela.cor), inicial: String(gravada[atual]?.cor ?? dela.cor), opcoes: campo.opcoes.map(o => ({ valor: o.valor, dentro: o.rotulo })), desligado: !livre },
     linhaH([
-      botao('palavra-mais:' + campo.chave, '+ PALAVRA', { variante: 'discreta', desligado: !livre || lista.length >= campo.maximoSegmentos }),
-      botao('palavra-tirar:' + campo.chave, 'TIRAR A PALAVRA ' + (atual + 1), { variante: 'discreta', desligado: !livre || lista.length <= 1 }),
+      botao('palavra-mais:' + campo.chave, '+ Palavra', { variante: 'discreta', desligado: !livre || lista.length >= campo.maximoSegmentos }),
+      botao('palavra-tirar:' + campo.chave, 'Tirar a palavra ' + (atual + 1), { variante: 'discreta', desligado: !livre || lista.length <= 1 }),
     ]),
     estado.erros[campo.chave] ? tx(estado.erros[campo.chave], { cor: COR.erro, corpo: 14 }, { chave: 'erro:' + campo.chave }) : null,
-    campo.ajuda ? apagado(campo.ajuda) : null,
-  ], 6);
+  ], 12);
 }
 
 /** Um controle da receita, com o valor do rascunho, o gravado como inicial e a frase do servidor. */
@@ -873,7 +887,7 @@ function camposDaAba(receita, s, aba) {
       if (vistos.has(campo.grupo)) continue;
       vistos.add(campo.grupo);
       const doGrupo = campos.filter(c => c.grupo === campo.grupo);
-      blocos.push({ forma: 'grade', chave: 'grupo:' + campo.grupo, estilo: { colunas: doGrupo.length, intervalo: 20 }, dentro: doGrupo.map(c => controle(c, s)) });
+      blocos.push({ forma: 'grade', chave: 'grupo:' + campo.grupo, estilo: { colunas: doGrupo.length, intervalo: 16 }, dentro: doGrupo.map(c => controle(c, s)) });
     } else {
       blocos.push(controle(campo, s));
     }
@@ -881,45 +895,64 @@ function camposDaAba(receita, s, aba) {
   return blocos;
 }
 
-/** A cor do chip do estado: verde de pé, laranja no meio do caminho, vermelho caído. */
+/** A cor do selo do estado: fósforo de pé, laranja no meio do caminho, vermelho caído. */
 const CHIP_DO_ESTADO = Object.freeze({ ligado: 'chipV', caiu: 'chipE', desligado: 'chip' });
-const chipDoEstado = s => CHIP_DO_ESTADO[s.estado] ?? 'chipL';
+/** Desligado com o pedido de ligar de pé: liga quando a máquina aceitar (ou voltar). */
+const vaiLigar = s => s.estado === 'desligado' && Boolean(s.ligar);
+const chipDoEstado = s => (vaiLigar(s) ? 'chipL' : CHIP_DO_ESTADO[s.estado] ?? 'chipL');
 const CHIP_DO_ACEITE = Object.freeze({ aceito: 'chipV', esperando: 'chipL', recusado: 'chipE', parado: 'chipE', fora: 'chipL' });
+const RODANDO = new Set(['ligando', 'ligado', 'parando', 'salvando']);
 
 function rotuloDoEstado(s) {
-  if (s.estado === 'baixando' && s.progresso) return `BAIXANDO ${s.progresso.feitos}/${s.progresso.total}`;
-  return ROTULO_DO_ESTADO[s.estado] ?? String(s.estado).toUpperCase();
+  if (vaiLigar(s)) return 'Vai ligar';
+  if (s.estado === 'baixando' && s.progresso) return `Baixando ${s.progresso.feitos}/${s.progresso.total}`;
+  return ROTULO_DO_ESTADO[s.estado] ?? String(s.estado);
 }
 
+/** O selo do aceite: curto; o porquê de uma recusa vai na frase ao lado (`fraseDoAceite`). */
 function rotuloDoAceite(s) {
   const quem = apelidoDe(s.quem);
-  if (s.aceite === 'sem-maquina') return 'NENHUMA MÁQUINA';
-  if (s.aceite === 'sem-versao') return 'ESCOLHA A VERSÃO';
-  if (s.aceite === 'esperando') return `ESPERANDO O ACEITE DE ${quem}`;
-  if (s.aceite === 'aceito') return 'ACEITO';
-  if (s.aceite === 'recusado') return `RECUSADO: ${s.motivo ?? ''}`;
-  if (s.aceite === 'parado') return `PARADO: ${s.motivo ?? ''}`;
-  if (s.aceite === 'fora') return `${quem ?? 'A MÁQUINA'} FORA DO SEELE`;
+  if (s.aceite === 'sem-maquina') return 'Sem máquina';
+  if (s.aceite === 'sem-versao') return 'Sem versão';
+  if (s.aceite === 'esperando') return quem ? `Esperando ${quem} aceitar` : 'Esperando o aceite';
+  if (s.aceite === 'aceito') return 'Aceito';
+  if (s.aceite === 'recusado') return 'Recusado';
+  if (s.aceite === 'parado') return 'Parou';
+  if (s.aceite === 'fora') return 'Fora do SEELE';
   return String(s.aceite);
+}
+
+/** O que o aceite quer dizer, numa frase: o que esperar, ou o que aconteceu. */
+function fraseDoAceite({ quem, aceite, motivo }) {
+  const nome = apelidoDe(quem);
+  if (!nome) return null;
+  if (aceite === 'esperando') return `${nome} recebeu o pedido e aceita no SEELE dela antes de qualquer coisa ser baixada.`;
+  if (aceite === 'aceito') return `${nome} aceitou. Pode desligar a qualquer momento, na máquina dela.`;
+  if (aceite === 'fora') return `${nome} não está no SEELE agora. A máquina é chamada de novo assim que ela entrar.`;
+  if (aceite === 'recusado' || aceite === 'parado') {
+    return fraseDaFalha({ erro: motivo, momento: aceite === 'parado' ? 'parou' : 'recusou', dados: { pessoa: quem } }) || `${nome}: ${motivo ?? aceite}.`;
+  }
+  return null;
 }
 
 /**
  * **Onde o jogo roda agora**: a máquina da dona. Depois de uma passagem, é a
- * reserva — o topo da aba dizia «RODA EM <principal>» como se rodasse lá (e2e
- * da API 8, 31/10, passo 13) —, e a principal fica dita embaixo.
+ * reserva — o topo dizia «RODA EM <principal>» como se rodasse lá (e2e da API
+ * 8, 31/10, passo 13) —, e a principal fica dita embaixo.
  */
 function rodaEm(s) {
   const naReserva = s.dona === 'reserva' && Boolean(s.reserva);
   const quem = apelidoDe(naReserva ? s.reserva.quem : s.quem);
   const aceite = naReserva ? s.reserva.aceite : s.aceite;
-  return bloco('Roda em', [
+  return pilha([
     linhaH([
-      tx(quem ? `Máquina de ${quem}` : 'Nenhuma máquina escolhida'),
-      chip(naReserva ? rotuloDaReserva(s.reserva) : rotuloDoAceite(s), 'chip-aceite', CHIP_DO_ACEITE[aceite] ?? 'chip'),
+      tx(quem ? `Roda na máquina de ${quem}` : 'Nenhuma máquina escolhida', { corpo: 14 }),
+      // Sem máquina, a frase já diz: o selo «Sem máquina» ao lado repetia.
+      quem ? chip(naReserva ? rotuloDaReserva(s.reserva) : rotuloDoAceite(s), 'chip-aceite', CHIP_DO_ACEITE[aceite] ?? 'chip') : null,
       naReserva ? chip('Na reserva', 'chip-roda-na-reserva', 'chipA') : null,
-    ]),
-    naReserva ? apagado(`A principal, a máquina de ${apelidoDe(s.quem)}, espera como reserva até PASSAR À PRINCIPAL.`) : null,
-  ], { chave: 'roda-em' });
+    ], { estilo: { intervalo: 8, alinhar: 'centro', quebra: 'sim' } }),
+    naReserva ? apagado(`A principal, a máquina de ${apelidoDe(s.quem)}, espera como reserva até Passar à principal.`) : null,
+  ], 4, { chave: 'roda-em' });
 }
 
 // ---- a reserva (parte 7) ----
@@ -937,10 +970,8 @@ function fraseDaQueda(s) {
 }
 
 /**
- * O aviso do tempo perdido: a caixa laranja do canvas (a de «isto mudou desde
- * o seu aceite»), com o rótulo miúdo e a frase. Laranja e não vermelha: o jogo
- * voltou, e o aviso conta o que custou; o que não voltou é uma falha, no quadro
- * vermelho.
+ * O aviso do tempo perdido, no laranja fraco: o jogo voltou, e o aviso conta o
+ * que custou; o que não voltou é uma falha, no quadro vermelho.
  */
 function avisoDaQueda(s, chave) {
   const frase = fraseDaQueda(s);
@@ -964,30 +995,41 @@ function chipDaCopia(s) {
 }
 
 /**
- * A reserva na aba MÁQUINA: escolher, o aceite, quem é a dona agora, a última
- * cópia, e passar. O padrão do canvas: o rótulo miúdo em cima e o nome em caixa
- * de frase; os estados (o aceite, a dona, a cópia, a passagem) em chips.
+ * A reserva na aba Máquina: o que ela é, escolher, o aceite, e — só com uma
+ * reserva — quem roda agora, a cópia e passar. Sem reserva, a seção é a
+ * escolha e a frase, e nada de «Ninguém» e «Sem cópia» que não diz nada.
  */
 function blocoDaReserva(s, opcoes) {
   const reserva = estado.rascunho?.reserva ?? '';
+  const temReserva = Boolean(s.reserva);
   const papelDaDona = s.dona === 'reserva' ? 'reserva' : 'principal';
-  const ultima = s.copia ? `Última cópia às ${hora(s.copia.quando)}, ${(s.copia.tamanho / 1048576).toFixed(1).replace('.', ',')} MiB.` : 'Nenhuma cópia ainda.';
-  return bloco('A reserva', [
-    { forma: 'escolha', chave: 'reserva', rotulo: 'Quem assume se esta máquina sair', valor: reserva, inicial: s.reserva?.quem ?? '', opcoes: opcoes.map(o => (o.valor ? { ...o } : { valor: '', dentro: 'Sem reserva' })), desligado: !pode('configurar-servidor-de-jogo') },
-    s.reserva ? linhaH([
-      tx(`Máquina de ${apelidoDe(s.reserva.quem)}`),
-      chip(rotuloDaReserva(s.reserva), 'chip-aceite-reserva', CHIP_DO_ACEITE[s.reserva.aceite] ?? 'chip'),
-    ]) : null,
-    pilha([
-      lb('A dona agora'),
+  const ultima = s.copia ? `Última às ${hora(s.copia.quando)}, ${(s.copia.tamanho / 1048576).toFixed(1).replace('.', ',')} MiB.` : 'Nenhuma cópia ainda.';
+  const configura = pode('configurar-servidor-de-jogo');
+  return secao('Reserva', [
+    apagado('Uma segunda máquina, de outra pessoa, recebe cópias do mundo e fica pronta. Se a máquina do jogo cair por mais de 60 s, a reserva assume com a última cópia.'),
+    { forma: 'escolha', chave: 'reserva', rotulo: 'Quem fica de reserva', valor: reserva, inicial: s.reserva?.quem ?? '', opcoes: opcoes.map(o => (o.valor ? { ...o } : { valor: '', dentro: 'Sem reserva' })), desligado: !configura },
+    temReserva ? pilha([
       linhaH([
-        cl(s.quemEADona ? `Máquina de ${apelidoDe(s.quemEADona)}` : 'Ninguém', 'grande'),
-        s.quemEADona ? chip(papelDaDona, 'chip-dona', 'chipV') : null,
-        s.passando ? chip(`Passando à ${s.passando.para}`, 'chip-passando', 'chipL') : null,
-      ]),
-    ], 6, { chave: 'dona' }),
-    { forma: 'numero', chave: 'intervaloDaCopia', rotulo: 'Copiar o mundo a cada (minutos)', valor: estado.rascunho?.intervaloDaCopia ?? 5, inicial: s.intervaloDaCopia ?? 5, minimo: 1, maximo: 60, inteiro: true, desligado: !pode('configurar-servidor-de-jogo') },
-    linhaH([chipDaCopia(s), apagado(ultima)]),
+        apagado('Aceite da reserva'),
+        chip(rotuloDaReserva(s.reserva), 'chip-aceite-reserva', CHIP_DO_ACEITE[s.reserva.aceite] ?? 'chip'),
+      ], { estilo: { intervalo: 8, alinhar: 'centro', quebra: 'sim' } }),
+      s.reserva.aceite !== 'aceito' ? apagado(fraseDoAceite(s.reserva) ?? '') : null,
+    ], 4) : null,
+    temReserva ? {
+      forma: 'caixa', chave: 'dona', classe: 'cartao',
+      dentro: [pilha([
+        lb('Quem roda o jogo agora'),
+        linhaH([
+          cl(s.quemEADona ? `Máquina de ${apelidoDe(s.quemEADona)}` : 'Ninguém', 'grande'),
+          s.quemEADona ? chip(papelDaDona === 'reserva' ? 'Reserva' : 'Principal', 'chip-dona', 'chipV') : null,
+          s.passando ? chip(`Passando à ${s.passando.para}`, 'chip-passando', 'chipL') : null,
+        ], { estilo: { intervalo: 8, alinhar: 'centro', quebra: 'sim' } }),
+        linhaH([chipDaCopia(s), apagado(ultima)], { estilo: { intervalo: 8, alinhar: 'centro', quebra: 'sim' } }),
+      ], 8)],
+    } : null,
+    temReserva ? pilha([
+      { forma: 'numero', chave: 'intervaloDaCopia', rotulo: 'Copiar o mundo a cada (minutos)', valor: estado.rascunho?.intervaloDaCopia ?? 5, inicial: s.intervaloDaCopia ?? 5, minimo: 1, maximo: 60, inteiro: true, desligado: !configura },
+    ], 0, { estilo: { intervalo: 0, larguraMaxima: 280 } }) : null,
     avisoDaQueda(s, 'aviso-da-queda'),
     s.religada ? linhaH([
       chip('Religada', 'chip-religada', 'chipV'),
@@ -997,30 +1039,50 @@ function blocoDaReserva(s, opcoes) {
       chip(`Voltou rodando · ${s.voltouRodando}`, 'chip-voltou', 'chipL'),
       apagado(`A máquina que voltou com o jogo de pé sem ser a dona foi desligada ${s.voltouRodando} vez(es).`),
     ]) : null,
-    s.reserva && pode('ligar-desligar-servidor-de-jogo')
-      ? linhaH([botao('passar', s.dona === 'reserva' ? 'PASSAR À PRINCIPAL' : 'PASSAR À RESERVA', { variante: 'secundaria', desligado: Boolean(s.passando) })])
+    temReserva && pode('ligar-desligar-servidor-de-jogo')
+      ? pilha([
+        linhaH([botao('passar', s.dona === 'reserva' ? 'Passar à principal' : 'Passar à reserva', { variante: 'secundaria', desligado: Boolean(s.passando) })]),
+        apagado('Passar para o jogo, manda a cópia final e liga na outra máquina: nada se perde.'),
+      ], 6)
       : null,
-    apagado('Só uma máquina roda por vez. A dona copia o mundo para a outra depois de salvar; numa queda de mais de 60 s a outra assume com a última cópia, e a tela diz quanto se perdeu.'),
   ], { chave: 'reserva' });
 }
 
+/** O que está acontecendo, em frases curtas: o que esperar, e o que olhar. */
 function situacao(s) {
   const linhas = [];
   // Só enquanto o aceite espera de verdade: a resposta do LIGAR ficava guardada
   // e seguia dizendo «esperando» com o servidor LIGADO e depois da revogação.
-  if (s.aceite === 'esperando' && (estado.situacao || s.ligar)) linhas.push('Liga assim que a pessoa da máquina aceitar: esperando o aceite.');
+  if (s.aceite === 'esperando' && (estado.situacao || s.ligar)) linhas.push('Liga assim que a pessoa da máquina aceitar.');
   if (s.precisaReiniciar) linhas.push('A configuração nova vale quando o servidor reiniciar.');
   if (s.chamando) {
     const fora = [['principal', s.quem, s.aceite], ['reserva', s.reserva?.quem, s.reserva?.aceite]]
       .filter(([, quem, aceite]) => quem && aceite === 'fora').map(([, quem]) => apelidoDe(quem));
-    linhas.push(`O servidor SEELE subiu de novo às ${hora(s.chamando.quando)} e chamou as máquinas de volta. Um jogo que seguiu rodando numa delas volta sem desligar quando ela responder; o que ninguém chamar de volta em 10 minutos para sozinho, salvo.`);
+    linhas.push(`O servidor SEELE subiu de novo às ${hora(s.chamando.quando)} e chamou as máquinas de volta. Um jogo que seguiu rodando volta sem desligar quando a máquina responder; o que ninguém chamar de volta em 10 minutos para sozinho, salvo.`);
     if (fora.length) linhas.push(`Fora do SEELE agora: ${fora.join(' e ')}. A máquina é chamada de novo assim que entrar.`);
   }
-  if (s.falhas.length) linhas.push(`${s.falhas.length} falha(s) registrada(s): veja a aba MÁQUINA.`);
-  return pilha([
-    linhaH([lb('Estado'), chip(rotuloDoEstado(s), null, chipDoEstado(s))]),
-    ...linhas.map(l => apagado(l)),
-  ], 6, { chave: 'situacao' });
+  if (s.falhas.length) linhas.push(s.falhas.length === 1 ? '1 falha registrada: veja a aba Máquina.' : `${s.falhas.length} falhas registradas: veja a aba Máquina.`);
+  return linhas.length ? pilha(linhas.map(l => apagado(l)), 4, { chave: 'situacao' }) : null;
+}
+
+/**
+ * **O resumo, acima das abas**: o estado, o jogo e onde ele roda, à vista em
+ * qualquer aba. Até a 1.0.2 ele ficava no pé da Geral (e de novo na Máquina),
+ * abaixo de todos os campos.
+ */
+function resumo(s, receita, variante) {
+  const versao = variante === 'com-mods' ? (s.pack ? s.pack.mc : null) : s.versao;
+  return {
+    forma: 'caixa', chave: 'estado-do-servidor', classe: RODANDO.has(s.estado) ? 'aceso' : 'cartao',
+    dentro: [pilha([
+      linhaH([
+        chip(rotuloDoEstado(s), 'chip-estado', chipDoEstado(s)),
+        tx(`${receita.nome}${versao ? ' ' + versao : ''} · ${receita.variantes[variante]?.nome ?? variante}`, { corpo: 14, peso: 'medio' }, { chave: 'titulo' }),
+      ], { estilo: { intervalo: 10, alinhar: 'centro', quebra: 'sim' } }),
+      rodaEm(s),
+      situacao(s),
+    ], 8)],
+  };
 }
 
 function opcaoDeVariante(receita, s, chave) {
@@ -1029,15 +1091,16 @@ function opcaoDeVariante(receita, s, chave) {
   const escolhida = (estado.rascunho?.variante ?? s.variante ?? 'vanilla') === chave;
   const indisponivel = v.disponivel === false;
   return botao('variante:' + chave, [pilha([
-    tx(v.nome, { corpo: 20, peso: 'forte', cor: escolhida ? COR.acento : COR.texto }),
+    tx(v.nome, { corpo: 16, peso: 'forte', cor: COR.texto }),
     cl(v.descricao, 'ap'),
-    indisponivel && v.porque ? tx(v.porque, { familia: 'mono', corpo: 11, cor: COR.acento }) : null,
-  ], 6)], {
+    indisponivel && v.porque ? tx(v.porque, { corpo: 13, cor: COR.acento }) : null,
+  ], 4)], {
     desligado: indisponivel || !pode('configurar-servidor-de-jogo'),
-    // O cartão de 18 do canvas: o escolhido em laranja, o outro em vidro.
+    // A opção das telas de hospedar da 2.0: a escolhida no laranja fraco com a
+    // borda laranja, a outra no cartão.
     estilo: {
-      borda: linhaDe(escolhida ? COR.acento : COR.vidroBorda),
-      fundo: escolhida ? COR.laranjaFundo : COR.vidro, raio: 18, preenchimento: 20, alinhamento: 'esquerda',
+      borda: linhaDe(escolhida ? COR.acento : COR.linha),
+      fundo: escolhida ? COR.laranjaFundo : COR.superficie, raio: 10, preenchimento: 16, alinhamento: 'esquerda',
     },
   });
 }
@@ -1045,109 +1108,123 @@ function opcaoDeVariante(receita, s, chave) {
 function escolhaDeVersao(receita, s) {
   if ((estado.rascunho?.variante ?? s.variante) === 'com-mods') {
     return bloco('Versão do jogo', [
-      tx(s.pack ? `Minecraft ${s.pack.mc}, a que o modpack pede` : 'A versão vem do modpack: escolha-o na aba MODS.', { corpo: 16 }),
+      tx(s.pack ? `Minecraft ${s.pack.mc}, a que o modpack pede.` : 'A versão vem do modpack: escolha-o na aba Mods.', { corpo: 15 }),
     ], { chave: 'versao-do-pack' });
   }
   const versoes = estado.versoes[receita.id];
-  if (!versoes) return bloco('Versão do jogo', [apagado('Lendo as versões…')]);
+  if (!versoes) return bloco('Versão do jogo', [apagado('Carregando as versões…')]);
   if (versoes.falha) return bloco('Versão do jogo', [quadroDeFalha(versoes.falha, 'falha-versoes')]);
   const atual = estado.rascunho?.versao ?? '';
   const lista = atual && !versoes.includes(atual) ? [atual, ...versoes] : versoes;
-  return bloco('Versão do jogo', [{
-    forma: 'escolha', chave: 'versao', rotulo: 'Versão', valor: atual, inicial: s.versao ?? '',
+  return pilha([{
+    forma: 'escolha', chave: 'versao', rotulo: 'Versão do jogo', valor: atual, inicial: s.versao ?? '',
     desligado: !pode('configurar-servidor-de-jogo'),
     opcoes: lista.map(v => ({ valor: v, dentro: v })),
-  }, apagado('Trocar a versão pede o aceite de novo na máquina do jogo.')]);
-}
-
-function botoesDaConfig(s) {
-  const rodando = ['ligando', 'ligado', 'parando', 'salvando'].includes(s.estado) || s.ligar;
-  return {
-    forma: 'acoes', chave: 'botoes',
-    dentro: [
-      rodando
-        ? botao('desligar', 'DESLIGAR SERVIDOR', { variante: 'secundaria', desligado: !pode('ligar-desligar-servidor-de-jogo') })
-        : botao('ligar', 'LIGAR SERVIDOR', { variante: 'secundaria', desligado: !pode('ligar-desligar-servidor-de-jogo') }),
-      pode('criar-servidor-de-jogo')
-        ? botao('apagar', 'APAGAR', { variante: 'perigo', desligado: rodando, confirmar: 'Apagar este servidor de jogo? A configuração some; os arquivos na máquina ficam.' })
-        : null,
-      botao('salvar', 'SALVAR', { variante: 'primaria', desligado: !pode('configurar-servidor-de-jogo') }),
-    ].filter(Boolean),
-  };
+  }, apagado('Trocar a versão pede um aceite novo na máquina do jogo.')], 6);
 }
 
 /**
- * As ações de salvar, no rodapé fixo do modal (`fixas`): SALVAR por último,
- * cheio, e à vista em qualquer ponto da rolagem. O estado fica no bloco dele,
- * acima, e não se repete aqui.
+ * A barra fixa do modal: o que se faz com o servidor (ligar ou desligar) e
+ * Salvar, por último e cheio. Apagar não mora aqui: é destrutivo, e fica no fim
+ * da Geral, com o que ele faz escrito ao lado.
  */
 function barraDeSalvar(s) {
-  return { ...botoesDaConfig(s), fixas: true };
+  const rodando = RODANDO.has(s.estado) || s.ligar;
+  const liga = pode('ligar-desligar-servidor-de-jogo');
+  return {
+    forma: 'acoes', chave: 'botoes', fixas: true,
+    dentro: [
+      rodando
+        ? botao('desligar', vaiLigar(s) ? 'Desistir de ligar' : 'Desligar servidor', { variante: 'secundaria', desligado: !liga })
+        : botao('ligar', 'Ligar servidor', { variante: 'secundaria', desligado: !liga }),
+      botao('salvar', 'Salvar', { variante: 'primaria', desligado: !pode('configurar-servidor-de-jogo') }),
+    ],
+  };
+}
+
+function zonaDeApagar(s) {
+  if (!pode('criar-servidor-de-jogo')) return null;
+  const rodando = RODANDO.has(s.estado) || s.ligar;
+  return secao('Apagar este servidor de jogo', [
+    apagado(rodando ? 'Desligue o servidor antes de apagá-lo.' : 'A configuração some daqui. O mundo e os arquivos ficam na máquina que rodava o jogo.'),
+    linhaH([botao('apagar', 'Apagar servidor', { variante: 'perigo', desligado: rodando, confirmar: 'Apagar este servidor de jogo? A configuração some; os arquivos na máquina ficam.' })]),
+  ], { chave: 'zona-apagar' });
 }
 
 function abaGeral(receita, s) {
   return pilha([
-    { forma: 'grade', chave: 'variantes', estilo: { colunas: 2, intervalo: 16 }, dentro: ['vanilla', 'com-mods'].map(v => opcaoDeVariante(receita, s, v)).filter(Boolean) },
+    pilha([
+      lb('Tipo de servidor'),
+      { forma: 'grade', chave: 'variantes', estilo: { colunas: 2, intervalo: 12 }, dentro: ['vanilla', 'com-mods'].map(v => opcaoDeVariante(receita, s, v)).filter(Boolean) },
+    ], 8),
     escolhaDeVersao(receita, s),
     separador(),
     ...camposDaAba(receita, s, 'geral'),
-    pilha([
-      { forma: 'interruptor', chave: 'so-seele', rotulo: 'Só entra quem está neste servidor SEELE', valor: true, inicial: true, desligado: true },
-      apagado('O jogo só escuta no túnel do SEELE, nesta versão: sempre ligado.'),
-    ], 6),
+    apagado('Só entra quem está neste servidor SEELE: o jogo escuta apenas pelo túnel do SEELE.', { chave: 'so-seele' }),
     separador(),
-    rodaEm(s),
-    situacao(s),
+    zonaDeApagar(s),
     barraDeSalvar(s),
-  ], 32);
+  ], 24);
 }
 
-/** O pack do servidor de jogo, em linhas: de onde veio, o que pede e o hash. */
+/** O pack do servidor de jogo: o nome, o que ele pede, e de onde veio. */
 function resumoDoPack(p) {
   const loader = p.loader ? `${p.loader.id} ${p.loader.versao}` : 'sem loader';
-  return pilha([
-    tx(p.nome || 'Modpack sem nome', { corpo: 20 }),
-    apagado(`Minecraft ${p.mc} · ${loader} · ${p.arquivos} arquivo(s) no servidor${p.excluidos ? `, ${p.excluidos} só do cliente fora` : ''}`),
-    mono(`${p.origem === 'link' ? 'pelo link do Modrinth' : 'enviado'} · ${(p.bytes / 1048576).toFixed(1).replace('.', ',')} MiB · sha512 ${String(p.sha512).slice(0, 16)}…`),
-    p.instalador ? apagado(`Instala o loader com ${p.instalador.nome} antes de ligar.`) : null,
-  ], 4, { chave: 'pack' });
+  return {
+    forma: 'caixa', chave: 'pack', classe: 'cartao',
+    dentro: [pilha([
+      linhaH([cl(p.nome || 'Modpack sem nome', 'grande'), p.versao ? chip(p.versao) : null, chip(p.origem === 'link' ? 'Pelo link do Modrinth' : 'Enviado', null, 'chipA')]),
+      apagado(`Minecraft ${p.mc} · ${loader} · ${p.arquivos} arquivo(s) no servidor${p.excluidos ? `, ${p.excluidos} só do cliente fora` : ''}`),
+      mono(`${(p.bytes / 1048576).toFixed(1).replace('.', ',')} MiB · sha512 ${String(p.sha512).slice(0, 16)}…`),
+      p.instalador ? apagado(`Instala o loader com ${p.instalador.nome} antes de ligar.`) : null,
+    ], 6)],
+  };
 }
 
 function abaMods(receita, s) {
   if (!receita.modpack) return pilha([apagado('Esta receita não tem modpack.')], 12);
-  const livre = pode('configurar-servidor-de-jogo') && !['ligando', 'ligado', 'parando', 'salvando'].includes(s.estado);
+  const rodando = RODANDO.has(s.estado);
+  const livre = pode('configurar-servidor-de-jogo') && !rodando;
   const comMods = (estado.rascunho?.variante ?? s.variante) === 'com-mods';
   return pilha([
-    comMods ? null : apagado('O modpack vale quando Com mods está escolhido em GERAL. Escolher um aqui já escolhe Com mods.'),
-    bloco('O modpack', [s.pack ? resumoDoPack(s.pack) : apagado('Nenhum modpack ainda.')]),
-    bloco('Pelo link do Modrinth', [
+    comMods ? null : apagado('O modpack vale com «Com mods» escolhido na Geral. Escolher um aqui já escolhe Com mods.'),
+    secao('Modpack', [
+      s.pack ? resumoDoPack(s.pack) : apagado('Nenhum modpack escolhido ainda. O modpack define a versão do Minecraft, o loader e os mods.'),
+    ]),
+    secao(s.pack ? 'Trocar o modpack' : 'Escolher o modpack', [
+      rodando ? apagado('Desligue o servidor para trocar o modpack.') : null,
       linhaH([
-        { forma: 'campo', chave: 'pack:link-texto', rotulo: 'Link do modpack', valor: estado.packLink, inicial: estado.packLink, tamanhoMaximo: 200, desligado: !livre },
-        botao('pack:link', 'USAR O LINK', { variante: 'secundaria', desligado: !livre || !estado.packLink }),
-      ]),
-      apagado('Nada passa pelo envio: a máquina do jogo baixa o .mrpack direto do cdn.modrinth.com, com o hash que a API do Modrinth dá.'),
+        { forma: 'campo', chave: 'pack:link-texto', rotulo: 'Link do modpack no Modrinth', valor: estado.packLink, inicial: estado.packLink, tamanhoMaximo: 200, desligado: !livre },
+        botao('pack:link', 'Usar o link', { variante: 'secundaria', desligado: !livre || !estado.packLink }),
+      ], { estilo: { intervalo: 10, alinhar: 'centro', quebra: 'sim' } }),
+      apagado('Pelo link, a máquina do jogo baixa o .mrpack direto do cdn.modrinth.com, com o hash que o Modrinth publica.'),
+      pilha([
+        lb('Ou envie o arquivo'),
+        // **O texto do botão é o `dentro`** (o produto o reconcilia como o do
+        // `botao`); o `rotulo` é o nome acessível. Até a 1.0.2 só ia o rotulo,
+        // e o botão saía vazio, com o «(imagem)» que o produto acrescenta.
+        linhaH([{ forma: 'arquivo', chave: 'pack:arquivo', dentro: estado.enviando ? 'Enviando…' : 'Escolher um .mrpack', rotulo: estado.enviando ? 'Enviando…' : 'Escolher um .mrpack', tipos: ['pack'], finalidade: 'O modpack (.mrpack) deste servidor de jogo', desligado: !livre || Boolean(estado.enviando) }]),
+        apagado(`O exportado do app do Modrinth, até ${Math.round(receita.modpack.teto / 1048576)} MiB. Fica no servidor SEELE, e quem joga o baixa pelo cartão.`),
+      ], 8),
     ]),
-    bloco('Ou o arquivo .mrpack', [
-      { forma: 'arquivo', chave: 'pack:arquivo', rotulo: estado.enviando ? 'ENVIANDO…' : 'ESCOLHER UM .MRPACK', tipos: ['pack'], finalidade: 'O modpack (.mrpack) deste servidor de jogo', desligado: !livre || Boolean(estado.enviando) },
-      apagado(`O exportado do app do Modrinth, até ${Math.round(receita.modpack.teto / 1048576)} MiB. Ele fica no servidor SEELE, e quem joga o baixa pelo cartão.`),
-    ]),
-    apagado(`Cada arquivo do pack é conferido pelo sha512, e só vem de ${receita.modpack.dominios.join(', ')}.`),
-  ], 32);
+    apagado(`Cada arquivo do pack é conferido pelo sha512 e só vem de ${receita.modpack.dominios.join(', ')}.`),
+    barraDeSalvar(s),
+  ], 24);
 }
 
 function abaJogadores(receita, s) {
   const dentro = s.jogadores ?? [];
   return pilha([
-    bloco('Quem está dentro', [
-      tx(`${dentro.length} de ${s.maximo ?? '?'}`, { corpo: 20 }),
+    pilha([
+      linhaH([cl('Jogando agora', 'sec'), chip(`${dentro.length} de ${s.maximo ?? '?'}`, 'chip-jogando', dentro.length ? 'chipV' : 'chip')]),
       dentro.length
         ? { forma: 'lista', chave: 'jogadores', dentro: dentro.slice(0, 40).map(j => ({ forma: 'item', dentro: j })) }
-        : apagado(s.estado === 'ligado' ? 'Ninguém agora.' : 'O servidor não está ligado.'),
-    ], { chave: 'quem-esta' }),
+        : apagado(s.estado === 'ligado' ? 'Ninguém jogando agora. Quem entrar aparece aqui.' : 'O servidor está desligado. Quem entrar aparece aqui quando ele estiver ligado.'),
+    ], 12, { chave: 'quem-esta' }),
     separador(),
-    ...camposDaAba(receita, s, 'jogadores'),
+    secao('Regras para quem joga', camposDaAba(receita, s, 'jogadores')),
     barraDeSalvar(s),
-  ], 32);
+  ], 24);
 }
 
 function gib(bytes) {
@@ -1160,39 +1237,43 @@ function abaMaquina(receita, s) {
   const quem = estado.rascunho?.quem ?? '';
   if (quem && !opcoes.some(o => o.valor === quem)) opcoes.push({ valor: quem, dentro: `Máquina de ${apelidoDe(quem)}` });
   const ligado = s.estado === 'ligado';
+  const doAceite = s.quem ? fraseDoAceite(s) : null;
   return pilha([
-    bloco('Escolher a máquina', [
-      { forma: 'escolha', chave: 'quem', rotulo: 'Quem roda este servidor de jogo', valor: quem, inicial: s.quem ?? '', opcoes, desligado: !pode('configurar-servidor-de-jogo') },
-      apagado('A pessoa aceita no SEELE dela antes de qualquer coisa ser baixada, e pode desligar a qualquer momento. Uma máquina por vez: trocar pede o servidor desligado.'),
+    secao('Máquina do jogo', [
+      { forma: 'escolha', chave: 'quem', rotulo: 'Quem roda o jogo', valor: quem, inicial: s.quem ?? '', opcoes, desligado: !pode('configurar-servidor-de-jogo') },
+      doAceite ? tx(doAceite, { corpo: 14 }, { chave: 'frase-do-aceite' }) : null,
+      apagado('Uma máquina por vez: trocar de máquina pede o servidor desligado e um aceite novo.'),
     ]),
-    rodaEm(s),
+    separador(),
     blocoDaReserva(s, opcoes),
-    bloco('O que roda', [
-      mono(`${receita.rodar.comando} ${receita.rodar.argumentos.join(' ')}`),
-      apagado(`Baixa ${receita.artefatos.map(a => a.destino === 'server.jar' ? 'o server.jar oficial' : a.fonte === 'adoptium' ? 'o Java da Adoptium para o sistema da máquina' : a.destino).join(' e ')}, cada um conferido pelo hash, só de: ${receita.origens.join(', ')}.`),
-      s.disco ? apagado(`Disco: até ${gib(s.disco)}, contando o mundo.`) : null,
-      Object.keys(s.substituidas ?? {}).length ? apagado(`Sem Java desta versão para ${Object.keys(s.substituidas).join(', ')}: usa o de ${Object.values(s.substituidas).join(', ')}.`) : null,
-      (s.semJava ?? []).length ? tx(`Sem Java desta versão para: ${s.semJava.join(', ')}.`, { cor: COR.erro, corpo: 14 }) : null,
-    ], { chave: 'o-que-roda' }),
-    situacao(s),
     ligado && pode('configurar-servidor-de-jogo')
-      ? bloco('Console', [
+      ? secao('Console', [
         linhaH([
           { forma: 'campo', chave: 'console:texto', rotulo: 'Comando', valor: estado.consoleTexto, inicial: estado.consoleTexto, tamanhoMaximo: 256 },
-          botao('console:enviar', 'ENVIAR', { variante: 'secundaria' }),
-        ]),
+          botao('console:enviar', 'Enviar', { variante: 'secundaria' }),
+        ], { estilo: { intervalo: 10, alinhar: 'centro', quebra: 'sim' } }),
       ])
       : null,
-    s.linhas?.length && !estado.enxuta ? bloco('Últimas linhas', [{ forma: 'pilha', chave: 'linhas', estilo: { intervalo: 2 }, dentro: s.linhas.map(l => mono(l)) }]) : null,
+    s.linhas?.length && !estado.enxuta
+      ? secao('Últimas linhas', [{ forma: 'caixa', classe: 'cartao', dentro: [{ forma: 'pilha', chave: 'linhas', estilo: { intervalo: 2 }, dentro: s.linhas.map(l => mono(l)) }] }])
+      : null,
     s.falhas?.length
-      ? bloco('O que deu errado', s.falhas.slice().reverse().map((f, i) => pilha([
+      ? secao('O que deu errado', s.falhas.slice().reverse().map((f, i) => pilha([
         // A hora; onde e a etapa ficam nos detalhes, com o nome cru.
         mono(hora(f.quando)),
         quadroDeFalha(f, 'falha:' + i),
       ], 4)), { chave: 'falhas' })
       : null,
+    separador(),
+    secao('O que a máquina baixa e roda', [
+      apagado(`Baixa ${receita.artefatos.map(a => a.destino === 'server.jar' ? 'o server.jar oficial' : a.fonte === 'adoptium' ? 'o Java da Adoptium para o sistema da máquina' : a.destino).join(' e ')}, cada um conferido pelo hash, só de: ${receita.origens.join(', ')}.`),
+      mono(`${receita.rodar.comando} ${receita.rodar.argumentos.join(' ')}`),
+      s.disco ? apagado(`Disco: até ${gib(s.disco)}, contando o mundo.`) : null,
+      Object.keys(s.substituidas ?? {}).length ? apagado(`Sem Java desta versão para ${Object.keys(s.substituidas).join(', ')}: usa o de ${Object.values(s.substituidas).join(', ')}.`) : null,
+      (s.semJava ?? []).length ? tx(`Sem Java desta versão para: ${s.semJava.join(', ')}.`, { cor: COR.erro, corpo: 14 }) : null,
+    ], { chave: 'o-que-roda' }),
     barraDeSalvar(s),
-  ], 32);
+  ], 24);
 }
 
 function hora(segundos) {
@@ -1204,9 +1285,9 @@ function vistaConfig() {
   const s = servidorAtual();
   const receita = receitaPorId(s.receita);
   const variante = estado.rascunho?.variante ?? s.variante ?? 'vanilla';
-  // **Vanilla é sem mods** (1.0.1): a aba MODS só existe com «Com mods». Ela
+  // **Vanilla é sem mods** (1.0.1): a aba Mods só existe com «Com mods». Ela
   // aparecia em todo servidor, e num Vanilla oferecia um modpack que ele não
-  // pode ter. Voltar ao Vanilla com ela aberta devolve a GERAL.
+  // pode ter. Voltar ao Vanilla com ela aberta devolve a Geral.
   const comMods = variante === 'com-mods';
   const abas = ABAS.filter(a => a.chave !== 'aba-mods' || comMods);
   const conteudo = {
@@ -1217,10 +1298,10 @@ function vistaConfig() {
   if (comMods) conteudo['aba-mods'] = () => abaMods(receita, s);
   const aberta = conteudo[estado.aba] ? estado.aba : 'aba-geral';
   return [
-    linhaH([botao('voltar', '← SERVIDORES DE JOGO', { variante: 'discreta' })]),
     // O nome do servidor é o título do modal (`tituloDoModal`), como nos
-    // modais do app; no corpo fica só o rótulo miúdo, o jogo e a variante.
-    lb(`${receita.nome} · ${receita.variantes[variante]?.nome ?? ''}`, 'titulo'),
+    // modais do app; o corpo começa pela volta e pelo resumo.
+    linhaH([botao('voltar', '← Servidores de jogo', { variante: 'discreta' })]),
+    resumo(s, receita, variante),
     estado.aviso ? avisoDaPagina() : null,
     {
       forma: 'abas', chave: 'aba', valor: aberta,
@@ -1235,15 +1316,24 @@ function avisoDaPagina() {
     quadroDeFalha(estado.aviso),
     mundo
       ? linhaH([
-        botao('mundo:novo', 'COMEÇAR UM MUNDO NOVO', { variante: 'secundaria' }),
-        botao('mundo:manter', `MANTER A ${estado.aviso.dados?.mundo ?? 'VERSÃO DO MUNDO'}`, { variante: 'discreta' }),
+        botao('mundo:novo', 'Começar um mundo novo', { variante: 'secundaria' }),
+        botao('mundo:manter', `Manter a ${estado.aviso.dados?.mundo ?? 'versão do mundo'}`, { variante: 'discreta' }),
       ])
-      : linhaH([botao('fechar-aviso', 'ENTENDI', { variante: 'discreta' })]),
+      : linhaH([botao('fechar-aviso', 'Entendi', { variante: 'discreta' })]),
   ], 6, { chave: 'aviso' });
 }
 
 /** O cartão fala do pack só quando o servidor de jogo roda com mods. */
 const comModsNoCartao = s => s.variante === 'com-mods' && Boolean(s.pack);
+
+/** Quem está jogando, em poucas palavras: «3 de 10 jogando: Bia, Ravi e Teo». */
+function quemJoga(s) {
+  const j = s.jogadores ?? [];
+  const total = `${j.length} de ${s.maximo ?? '?'} jogando`;
+  if (!j.length) return total;
+  const nomes = j.length <= 4 ? j.slice(0, -1).join(', ') + (j.length > 1 ? ' e ' : '') + j.at(-1) : `${j.slice(0, 3).join(', ')} e mais ${j.length - 3}`;
+  return `${total}: ${nomes}`;
+}
 
 function cartao(s) {
   const receita = receitaPorId(s.receita);
@@ -1256,39 +1346,70 @@ function cartao(s) {
   const porta = estado.portas[s.id];
   const recusa = estado.entradas[s.id];
   const configura = pode('configurar-servidor-de-jogo') || pode('ligar-desligar-servidor-de-jogo') || pode('criar-servidor-de-jogo');
+  const versao = s.variante === 'com-mods' && s.pack ? s.pack.mc : s.versao;
+  const dona = s.quemEADona ?? s.quem;
   return {
     forma: 'caixa', chave: 'cartao:' + s.id,
     classe: ligado ? 'aceso' : 'cartao',
     dentro: [pilha([
-      linhaH([
+      { forma: 'linha', estilo: { intervalo: 12, alinhar: 'centro', quebra: 'sim' }, dentro: [
         cl(receita?.icone ?? '?', 'ic'),
-        cl(nomeEmTexto(s.config?.nome) || s.id, 'grande'),
-        chip(rotuloDoEstado(s), null, chipDoEstado(s)),
-        s.dona === 'reserva' ? chip('Na reserva', 'chip-na-reserva', 'chipA') : null,
-      ]),
-      apagado(`${receita?.nome ?? s.receita} ${s.versao ?? '(sem versão)'} · ${(s.quemEADona ?? s.quem) ? 'na máquina de ' + apelidoDe(s.quemEADona ?? s.quem) : 'sem máquina'}`),
-      tx(`${(s.jogadores ?? []).length} de ${s.maximo ?? '?'} jogando`, { corpo: 14 }),
+        cresce([
+          cl(nomeEmTexto(s.config?.nome) || s.id, 'grande'),
+          apagado(`${receita?.nome ?? s.receita} ${versao ?? '(sem versão)'}${s.variante === 'com-mods' ? ' com mods' : ''} · ${dona ? 'na máquina de ' + apelidoDe(dona) : 'sem máquina'}`),
+        ], 2),
+        linhaH([
+          chip(rotuloDoEstado(s), null, chipDoEstado(s)),
+          s.dona === 'reserva' ? chip('Na reserva', 'chip-na-reserva', 'chipA') : null,
+        ], { estilo: { intervalo: 6, alinhar: 'centro' } }),
+      ] },
+      ligado ? tx(quemJoga(s), { corpo: 14 }) : null,
       avisoDaQueda(s, 'aviso-da-queda:' + s.id),
-      porta ? pilha([
-        tx(`localhost:${porta}`, { familia: 'mono', corpo: 20, cor: COR.acento }),
-        apagado(`No ${receita?.nome ?? 'jogo'}: Multijogador, Conexão direta, e este endereço.${porta !== s.porta && s.porta ? ' A porta é outra porque a do jogo estava ocupada neste computador.' : ''}`),
-      ], 4) : null,
+      porta ? {
+        forma: 'caixa', classe: 'cartao', chave: 'endereco:' + s.id,
+        dentro: [pilha([
+          lb(`Endereço no ${receita?.nome ?? 'jogo'}`),
+          cl(`localhost:${porta}`, 'endereco'),
+          apagado(`Em Multijogador › Conexão direta, use este endereço.${porta !== s.porta && s.porta ? ' A porta é outra porque a do jogo estava ocupada neste computador.' : ''}`),
+        ], 4)],
+      } : null,
       recusa ? quadroDeFalha(recusa) : null,
-      comModsNoCartao(s) ? apagado(`Com mods: ${s.pack.nome || 'modpack'} (${s.pack.loader ? s.pack.loader.id : 'sem loader'}). Importe o mesmo pack no app do Modrinth para entrar.`) : null,
+      comModsNoCartao(s) ? apagado(`Com mods: ${s.pack.nome || 'modpack'} (${s.pack.loader ? s.pack.loader.id : 'sem loader'}). Instale o mesmo modpack no app do Modrinth para entrar.`) : null,
       estado.salvos[s.id]?.bytes ? apagado(`Pack salvo: ${(estado.salvos[s.id].bytes / 1048576).toFixed(1).replace('.', ',')} MiB.`) : null,
       estado.salvos[s.id]?.falha ? quadroDeFalha(estado.salvos[s.id].falha) : null,
-      configura && s.falhas?.length ? apagado(`Última falha: ${fraseDaFalha(s.falhas.at(-1)) || s.falhas.at(-1).erro}`) : null,
+      configura && s.falhas?.length ? tx(`Última falha: ${fraseDaFalha(s.falhas.at(-1)) || s.falhas.at(-1).erro}`, { corpo: 14, cor: COR.erro }) : null,
       {
         forma: 'acoes',
         dentro: [
-          botao('entrar:' + s.id, 'ENTRAR', { variante: 'primaria', desligado: !ligado || !pode('entrar-no-jogo') }),
-          comModsNoCartao(s) && s.pack.origem === 'enviado' ? botao('salvar-pack:' + s.id, 'BAIXAR O PACK', { variante: 'secundaria' }) : null,
-          comModsNoCartao(s) && s.pack.origem === 'link' && s.pack.pagina ? { forma: 'link', chave: 'pack-link:' + s.id, endereco: s.pack.pagina, dentro: 'O PACK NO MODRINTH' } : null,
-          configura ? botao('configurar:' + s.id, 'CONFIGURAR', { variante: 'secundaria' }) : null,
+          // Desligado, o Entrar só aparece (apagado) para quem só joga: é a ação
+          // dele, e a frase embaixo diz quando ela vale. Quem configura vê o estado no selo.
+          ligado || !configura ? botao('entrar:' + s.id, 'Entrar', { variante: 'primaria', desligado: !ligado || !pode('entrar-no-jogo') }) : null,
+          comModsNoCartao(s) && s.pack.origem === 'enviado' ? botao('salvar-pack:' + s.id, 'Baixar o pack', { variante: 'secundaria' }) : null,
+          comModsNoCartao(s) && s.pack.origem === 'link' && s.pack.pagina ? { forma: 'link', chave: 'pack-link:' + s.id, endereco: s.pack.pagina, dentro: 'O pack no Modrinth' } : null,
+          configura ? botao('configurar:' + s.id, 'Configurar', { variante: 'secundaria' }) : null,
         ].filter(Boolean),
       },
-      !pode('entrar-no-jogo') ? apagado(`Só quem tem a permissão «${NOME_DAS_PERMISSOES['entrar-no-jogo']}» entra.`) : null,
-    ], 8)],
+      !pode('entrar-no-jogo') ? apagado(`Só quem tem a permissão «${NOME_DAS_PERMISSOES['entrar-no-jogo']}» entra.`)
+        : !ligado && !configura ? apagado('Dá para entrar quando o servidor estiver ligado.') : null,
+    ], 12)],
+  };
+}
+
+/** A receita, num cartão em linha: o jogo, o que ele é e criar. */
+function cartaoDaReceita(r, principal) {
+  return {
+    forma: 'caixa', chave: 'receita:' + r.id, classe: 'cartao',
+    dentro: [pilha([
+      { forma: 'linha', estilo: { intervalo: 12, alinhar: 'centro', quebra: 'sim' }, dentro: [
+        cl(r.icone, 'ic'),
+        cresce([
+          linhaH([cl(r.nome, 'grande'), r.edicao ? chip(r.edicao, null, 'chipA') : null], { estilo: { intervalo: 8, alinhar: 'centro', quebra: 'sim' } }),
+          apagado(r.descricao),
+        ], 2),
+        botao('criar:' + r.id, 'Criar servidor', { variante: principal ? 'primaria' : 'secundaria', desligado: !r.valida }),
+      ] },
+      r.valida ? null : quadroDeFalha({ erro: 'receita-invalida', dados: { erros: r.erros } }),
+    ], 12)],
   };
 }
 
@@ -1298,22 +1419,21 @@ function vistaSeletor() {
   const criar = pode('criar-servidor-de-jogo');
   return [
     estado.aviso ? avisoDaPagina() : null,
-    !dados ? apagado('Lendo os servidores de jogo…') : null,
-    servidores.length ? bloco('Servidores de jogo', servidores.map(cartao)) : null,
-    dados ? bloco('Criar um servidor', [{
-      forma: 'grade', estilo: { colunas: 2, intervalo: 16 },
-      dentro: dados.receitas.map(r => ({
-        forma: 'caixa', chave: 'receita:' + r.id,
-        classe: 'cartao',
-        dentro: [pilha([
-          linhaH([cl(r.icone, 'ic'), tx(r.nome, { corpo: 20, peso: 'forte' }), r.edicao ? chip(r.edicao, null, 'chipA') : null]),
-          apagado(r.descricao),
-          r.valida ? null : quadroDeFalha({ erro: 'receita-invalida', dados: { erros: r.erros } }),
-          botao('criar:' + r.id, 'CRIAR', { variante: 'primaria', desligado: !criar || !r.valida }),
-          criar ? null : apagado(`Só quem tem a permissão «${NOME_DAS_PERMISSOES['criar-servidor-de-jogo']}» cria um servidor.`),
-        ], 8)],
-      })),
-    }]) : null,
+    !dados ? apagado('Carregando os servidores de jogo…') : null,
+    servidores.length ? secao('Servidores de jogo', servidores.map(cartao), { chave: 'servidores' }) : null,
+    // **O vazio diz o que fazer**: quem cria vê o porquê e a receita, com
+    // Criar como ação principal; quem só joga, quando vai aparecer algo aqui.
+    dados && !servidores.length ? pilha([
+      cl('Nenhum servidor de jogo ainda', 'grande', { estilo: { corpo: 18 } }),
+      apagado(criar
+        ? 'Crie um servidor e escolha a máquina de alguém daqui para rodá-lo. A pessoa aceita no SEELE dela, e os amigos entram com um clique, sem VPN e sem servidor pago.'
+        : 'Quando alguém que administra este servidor SEELE criar um, ele aparece aqui, e você entra com um clique.'),
+    ], 6, {
+      chave: 'vazio',
+      // Sozinho na página (quem só joga), o vazio fica no meio do diálogo.
+      ...(criar ? {} : { estilo: { intervalo: 6, alturaMinima: 320, distribuir: 'centro', alinhar: 'centro', alinhamento: 'centro' } }),
+    }) : null,
+    dados && criar ? secao(servidores.length ? 'Criar outro servidor' : 'Escolha o jogo', dados.receitas.map(r => cartaoDaReceita(r, !servidores.length)), { chave: 'criar' }) : null,
   ];
 }
 
@@ -1327,7 +1447,7 @@ function montarRaiz() {
     // Sem moldura própria: o modal do produto já é o painel, e o canvas tem
     // um nível de painel só.
     estilo: { cor: COR.texto, familia: 'sans', corpo: 16 },
-    dentro: [pilha(conteudo, 32)],
+    dentro: [pilha(conteudo, 24)],
   };
 }
 

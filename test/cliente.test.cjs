@@ -49,12 +49,16 @@ test('a configuração abre num modal, e não no lugar do chat', async () => {
 
 test('o seletor mostra as receitas para criar, e diz quando quem vê não pode criar', async () => {
   const { j } = await aberta();
-  assert.match(j.texto(), /CRIAR UM SERVIDOR/);
+  assert.match(j.texto(), /Escolha o jogo/);
+  // O vazio diz o que fazer, e Criar é a ação principal dele.
+  assert.match(j.texto('vazio'), /Nenhum servidor de jogo ainda/);
+  assert.equal(j.no('criar:minecraft').variante, 'primaria');
   assert.match(j.texto('receita:minecraft'), /Minecraft/);
   assert.equal(j.no('criar:minecraft').desligado, false);
+  // Quem não cria não vê um Criar apagado: o vazio diz quando algo vai aparecer.
   const { j: k } = await aberta({ pessoa: 3 });
-  assert.equal(k.no('criar:minecraft').desligado, true);
-  assert.match(k.texto('receita:minecraft'), /permissão «Criar um servidor de jogo»/);
+  assert.equal(k.no('criar:minecraft'), null);
+  assert.match(k.texto('vazio'), /Quando alguém que administra este servidor SEELE criar um/);
 });
 
 test('criar abre a configuração, na aba GERAL, com Vanilla e Com mods no topo', async () => {
@@ -65,7 +69,7 @@ test('criar abre a configuração, na aba GERAL, com Vanilla e Com mods no topo'
   assert.equal(abas.forma, 'abas');
   assert.equal(abas.valor, 'aba-geral');
   // Vanilla é sem mods: a aba MODS só existe com «Com mods» (1.0.1).
-  assert.deepEqual(abas.dentro.map(x => x.rotulo), ['GERAL', 'JOGADORES', 'MÁQUINA']);
+  assert.deepEqual(abas.dentro.map(x => x.rotulo), ['Geral', 'Jogadores', 'Máquina']);
   // As duas opções grandes, lado a lado, antes de qualquer campo.
   const geral = nos(abas.dentro[0]);
   const vanilla = geral.findIndex(n => n.chave === 'variante:vanilla');
@@ -76,8 +80,9 @@ test('criar abre a configuração, na aba GERAL, com Vanilla e Com mods no topo'
   // Com mods existe na parte 6: a opção liga, e diz o que o modpack define.
   assert.equal(j.no('variante:com-mods').desligado, false);
   assert.match(j.texto('variante:com-mods'), /modpack do Modrinth define a versão, o loader e os mods/);
-  // O nome do servidor é o título do modal; no corpo, só o rótulo miúdo.
-  assert.equal(j.texto('titulo'), 'MINECRAFT · VANILLA');
+  // O nome do servidor é o título do modal; no corpo, o resumo diz o jogo e a variante.
+  // O resumo diz o gravado: recém-criado, ainda sem versão.
+  assert.equal(j.texto('titulo'), 'Minecraft · Vanilla');
   assert.equal(j.pagina().titulo, 'Minecraft 1');
 });
 
@@ -95,9 +100,10 @@ test('a aba GERAL monta os campos da receita, com as três regras lado a lado', 
   assert.deepEqual(j.no('cfg:modo').opcoes.map(o => o.dentro), ['Sobrevivência', 'Criativo', 'Aventura', 'Espectador']);
   // As versões vêm da Mojang, pela metade de servidor.
   assert.equal(j.no('versao').opcoes[0].valor, '26.3');
-  // «Só entra quem está neste servidor SEELE» é o túnel, e vale sempre nesta versão.
-  assert.equal(j.no('so-seele').valor, true);
-  assert.equal(j.no('so-seele').desligado, true);
+  // «Só entra quem está neste servidor SEELE» é o túnel, e vale sempre nesta
+  // versão: uma frase, e não um interruptor travado que parece quebrado.
+  assert.equal(j.no('so-seele').forma, 'texto');
+  assert.match(j.texto('so-seele'), /Só entra quem está neste servidor SEELE/);
 });
 
 test('salvar manda a configuração pela ação, e a recusa volta ao campo dela', async () => {
@@ -127,26 +133,28 @@ test('escolher a máquina na aba MÁQUINA mostra o aceite que se espera', async 
   await j.apertar('salvar');
   assert.equal(a.pedidosDeMaquina.at(-1).quem, '2');
   assert.match(j.texto('roda-em'), /Fulano/);
-  assert.match(j.texto('chip-aceite'), /ESPERANDO O ACEITE DE FULANO/);
+  assert.equal(j.texto('chip-aceite'), 'Esperando Fulano aceitar');
+  assert.match(j.texto('frase-do-aceite'), /Fulano recebeu o pedido/);
   // O que a pessoa da máquina vai aceitar, dito também aqui.
   assert.match(j.texto('o-que-roda'), /server\.jar/);
   a.aceitar(a.pedidosDeMaquina.at(-1).servidor);
   await j.avisoDoServidor({ revisao: 99 });
-  assert.match(j.texto('chip-aceite'), /ACEITO/);
+  assert.equal(j.texto('chip-aceite'), 'Aceito');
+  assert.match(j.texto('frase-do-aceite'), /Fulano aceitou/);
 });
 
 test('a aba MODS só aparece com «Com mods», e some de novo no Vanilla', async () => {
   const { j } = await aberta();
   await j.apertar('criar:minecraft');
   const rotulos = () => j.no('aba').dentro.map(x => x.rotulo);
-  assert.ok(!rotulos().includes('MODS'), `Vanilla com aba MODS: ${rotulos()}`);
+  assert.ok(!rotulos().includes('Mods'), `Vanilla com aba Mods: ${rotulos()}`);
   await j.apertar('variante:com-mods');
-  assert.deepEqual(rotulos(), ['GERAL', 'MODS', 'JOGADORES', 'MÁQUINA']);
+  assert.deepEqual(rotulos(), ['Geral', 'Mods', 'Jogadores', 'Máquina']);
   // Da aba MODS de volta à GERAL, escolher o Vanilla tira a aba de novo.
   await j.mudar('aba', 'aba', 'aba-mods');
   await j.mudar('aba', 'aba', 'aba-geral');
   await j.apertar('variante:vanilla');
-  assert.ok(!rotulos().includes('MODS'), `voltou ao Vanilla com aba MODS: ${rotulos()}`);
+  assert.ok(!rotulos().includes('Mods'), `voltou ao Vanilla com aba Mods: ${rotulos()}`);
 });
 
 test('a aba MODS oferece o link do Modrinth e o arquivo .mrpack, com o teto do envio', async () => {
@@ -154,11 +162,13 @@ test('a aba MODS oferece o link do Modrinth e o arquivo .mrpack, com o teto do e
   await j.apertar('criar:minecraft');
   await j.apertar('variante:com-mods');
   await j.mudar('aba', 'aba', 'aba-mods');
-  assert.match(j.texto('aba-mods'), /Nenhum modpack ainda/);
+  assert.match(j.texto('aba-mods'), /Nenhum modpack escolhido ainda/);
   assert.equal(j.no('pack:link-texto').forma, 'campo');
   const arquivo = j.no('pack:arquivo');
   assert.equal(arquivo.forma, 'arquivo');
   assert.deepEqual(arquivo.tipos, ['pack']);
+  // O produto escreve no botão o `dentro`: só com o rótulo ele saía vazio (1.0.2).
+  assert.equal(arquivo.dentro, 'Escolher um .mrpack');
   assert.match(j.texto('aba-mods'), /até 64 MiB/);
   assert.match(j.texto('aba-mods'), /cdn\.modrinth\.com/);
 });
@@ -177,8 +187,9 @@ test('o cartão de quem joga diz ligado, quantos estão dentro, e o entrar abre 
   const { a, id } = servidorLigado();
   const { j } = await aberta({ anfitriao: a, pessoa: 3 });
   const cartao = j.texto('cartao:' + id);
-  assert.match(cartao, /LIGADO/);
-  assert.match(cartao, /2 de 10 jogando/);
+  assert.match(cartao, /Ligado/);
+  // Quantos, e quem: o cartão diz os nomes.
+  assert.match(cartao, /2 de 10 jogando: Bia e Ze/);
   assert.match(cartao, /Casa do Alê/);
   await j.apertar('entrar:' + id);
   assert.equal(j.entradas.length, 1);
@@ -205,7 +216,7 @@ test('a máquina que desliga tira o endereço do cartão e diz a parada em frase
   a.parar(id, 'pelo-dono');
   await j.avisoDoServidor({ revisao: 999 });
   const cartao = j.texto('cartao:' + id);
-  assert.match(cartao, /DESLIGADO/);
+  assert.match(cartao, /Desligado/);
   assert.doesNotMatch(cartao, /localhost:/, 'o cartão do servidor desligado seguiu mostrando a porta que fechou');
   assert.doesNotMatch(cartao, /pelo-dono/, 'a parada apareceu pelo código cru');
   assert.match(cartao, /desligou o jogo na máquina dela/);
@@ -236,8 +247,10 @@ test('um servidor desligado não oferece entrar', async () => {
   const a = criarAnfitriao();
   const id = a.acao(1, 'criar-servidor-de-jogo', { op: 'criar', receita: 'minecraft' }).servidor.id;
   const { j } = await aberta({ anfitriao: a, pessoa: 3 });
-  assert.match(j.texto('cartao:' + id), /DESLIGADO/);
+  assert.match(j.texto('cartao:' + id), /Desligado/);
   assert.equal(j.no('entrar:' + id)?.desligado ?? true, true);
+  // Quem só joga vê o Entrar apagado e quando ele vale.
+  assert.match(j.texto('cartao:' + id), /Dá para entrar quando o servidor estiver ligado/);
   assert.equal(j.no('configurar:' + id), null, 'quem só joga não configura');
 });
 
@@ -251,14 +264,17 @@ test('ligar pede a ação, e a resposta «esperando o aceite» é dita', async (
   await j.mudar('aba', 'aba', 'aba-geral');
   await j.apertar('ligar');
   assert.equal(j.acoes.at(-1).acao, 'ligar-desligar-servidor-de-jogo');
-  assert.match(j.texto('situacao'), /esperando o aceite/i);
+  assert.match(j.texto('situacao'), /Liga assim que a pessoa da máquina aceitar/);
+  // Desligado com o pedido de pé não é «Desligado»: vai ligar, e dá para desistir.
+  assert.equal(j.texto('chip-estado'), 'Vai ligar');
+  assert.equal(j.no('desligar').dentro, 'Desistir de ligar');
   // E a frase sai quando o aceite chega: ela ficava de pé com o servidor já
   // LIGADO, e seguia lá depois da revogação (e2e da API 8, 31/10).
   const { id } = j.acoes.at(-1).valor;
   a.aceitar(id);
   a.daMaquina(2, id, { op: 'estado', estado: 'ligado', jogadores: [] });
   await j.avisoDoServidor({ revisao: 999 });
-  assert.doesNotMatch(j.texto('situacao'), /esperando o aceite/i, 'a frase do aceite ficou de pé com o aceite dado');
+  assert.doesNotMatch(j.texto('situacao'), /Liga assim que/, 'a frase do aceite ficou de pé com o aceite dado');
 });
 
 test('a falha da máquina aparece na tela de quem configura, com os dados', async () => {
@@ -323,29 +339,43 @@ test('nenhuma montagem passa de 12 KiB, nem com oito servidores cheios de falhas
   assert.deepEqual(j.erros, []);
 });
 
-test('o estilo segue o desenho 0.19: as cores do tema, o vidro, os chips e a barra de salvar', async () => {
+test('o estilo segue a interface 2.0: as cores do tema, os selos do produto, cartões de 10 e a barra de salvar', async () => {
   const { j } = await aberta();
   await j.apertar('criar:minecraft');
   const raiz = j.pagina().arvore[0];
-  // Sem moldura própria (a página do produto já é o painel); o texto acompanha o tema.
+  // Sem moldura própria (o diálogo do produto já é o painel); o texto acompanha o tema.
   assert.equal(raiz.classe, undefined);
   assert.equal(raiz.estilo.borda, undefined);
   assert.equal(raiz.estilo.fundo, undefined);
   assert.deepEqual(raiz.estilo.cor, { tema: 'texto' });
-  // O escolhido em laranja (o acento do tema), o outro em vidro, no cartão de 18.
+  // A opção escolhida no laranja fraco com a borda do acento; a outra no cartão; canto 10.
   const vanilla = j.no('variante:vanilla');
   assert.deepEqual(vanilla.estilo.borda.cor, { tema: 'acento' });
-  assert.equal(vanilla.estilo.raio, 18);
-  assert.equal(j.no('variante:com-mods').estilo.borda.cor, '#ffffff12');
-  // SALVAR é o primário do produto, no rodapé fixo do modal, por último.
-  assert.equal(j.no('botoes').fixas, true, 'as ações saíram do rodapé fixo: SALVAR some no fim da rolagem');
+  assert.equal(vanilla.estilo.fundo, '#3A2A25');
+  assert.equal(vanilla.estilo.raio, 10);
+  assert.deepEqual(j.no('variante:com-mods').estilo.borda.cor, { tema: 'borda' });
+  // Salvar é o primário do produto, no rodapé fixo do modal, por último; Apagar não mora nele.
+  assert.equal(j.no('botoes').fixas, true, 'as ações saíram do rodapé fixo: Salvar some no fim da rolagem');
   const acoes = j.no('botoes').dentro.map(b => b.chave);
-  assert.equal(acoes.at(-1), 'salvar');
+  assert.deepEqual(acoes, ['ligar', 'salvar']);
   assert.equal(j.no('salvar').variante, 'primaria');
   assert.equal(j.no('salvar').classe, undefined, 'o botão do produto não é pintado pelo MOD');
-  // Nenhuma cor do desenho velho sobrou.
-  const texto = JSON.stringify(j.pagina().arvore);
-  for (const velha of ['#000000', '#EAEAEA', '#8A8A8A', '#252525', '#626262']) assert.ok(!texto.includes(velha), velha);
+  assert.equal(j.no('apagar').variante, 'perigo');
+  assert.ok(nos(j.no('zona-apagar')).some(n => n.chave === 'apagar'), 'Apagar fora da sua seção');
+  // Os botões em caixa de frase, como os do app.
+  for (const b of nos(j.pagina().arvore).filter(n => n.forma === 'botao' && typeof n.dentro === 'string')) {
+    assert.notEqual(b.dentro, b.dentro.toUpperCase(), `botão em caixa alta: ${b.dentro}`);
+  }
+  // As classes: rótulos sem caixa alta, selos sem forma própria (a do produto), cartões de 10.
+  const { classes } = j;
+  assert.ok(classes, 'as classes não chegaram ao produto');
+  assert.equal(classes.lb.base.transformar, undefined);
+  assert.equal(classes.chipV.base.raio, undefined);
+  assert.equal(classes.chipV.base.cor, '#7DD9A8', 'o fósforo da 2.0');
+  assert.equal(classes.cartao.base.raio, 10);
+  // Nenhuma cor do desenho velho sobrou: nem a de antes da 0.19, nem os néons do canvas 0.19.
+  const texto = JSON.stringify(j.pagina().arvore) + JSON.stringify(classes);
+  for (const velha of ['#000000', '#EAEAEA', '#8A8A8A', '#252525', '#626262', '#6BFFB6', '#ffffff08', '#ffffff12', '#FF6262']) assert.ok(!texto.includes(velha), velha);
 });
 
 test('a página que passaria do teto monta o resumo, e diz que é resumo', async () => {
@@ -375,7 +405,7 @@ test('a aba GERAL dá uma amostra de cor a cada palavra do nome, com as cores do
   assert.match(j.texto('amostra:nome:0'), /Ciano/);
   assert.equal(j.no('amostra:nome:2'), null, 'uma amostra por palavra, e só');
   assert.equal(j.no('cfg:nome:cor').opcoes.length, 16, 'as 16 cores');
-  assert.equal(j.texto('titulo'), 'MINECRAFT · VANILLA');
+  assert.equal(j.texto('titulo'), 'Minecraft 1.21.4 · Vanilla');
   assert.equal(j.pagina().titulo, 'Casa do Alê');
   // De volta à lista, o modal volta a se chamar Multiplayer.
   await j.apertar('voltar');
@@ -453,7 +483,7 @@ test('DESCARTAR E FECHAR descarta o rascunho: reabrir mostra o gravado, limpo (M
   await j.abrir();
   assert.equal(j.pagina().visivel, true);
   assert.equal(j.no('cfg:maximo').valor, gravado, 'o rascunho descartado voltou');
-  assert.match(j.texto('titulo'), /VANILLA/, 'a variante descartada voltou');
+  assert.match(j.texto('titulo'), /Vanilla/, 'a variante descartada voltou');
   assert.equal(j.pagina().suja, false, 'o modal reabriu sujo');
 });
 
